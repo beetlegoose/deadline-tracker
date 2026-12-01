@@ -9,9 +9,10 @@ public class TaskManager
 {
     private static final String DATA_DIR = "data";
     private static final String DATA_FILE = DATA_DIR + "/tasks.txt";
+    private static final String EXPORT_FILE = DATA_DIR + "/tasks.csv";
     private static final int UPCOMING_DAYS = 7;
 
-    // shared by list and upcoming so both always order tasks the same way
+    // shared by list, upcoming, overdue and export so every view orders tasks the same way
     private static final Comparator<Task> BY_DUE_DATE_THEN_PRIORITY =
             Comparator.comparing(Task::getDueDate).thenComparing(Task::getPriority);
 
@@ -124,6 +125,49 @@ public class TaskManager
         }
     }
 
+    public void exportToCsv()
+    {
+        if (tasks.isEmpty())
+        {
+            System.out.println("No tasks to export.");
+            return;
+        }
+
+        new File(DATA_DIR).mkdirs();
+
+        // sorted copy so the spreadsheet is ordered by urgency without
+        // reordering the live list (which would change task numbers).
+        List<Task> sorted = new ArrayList<>(tasks);
+        sorted.sort(BY_DUE_DATE_THEN_PRIORITY);
+
+        try (PrintWriter writer = new PrintWriter(new FileWriter(EXPORT_FILE)))
+        {
+            writer.println("title,due_date,priority,completed");
+            for (Task t : sorted)
+            {
+                writer.println(escapeCsv(t.getTitle()) + "," + t.getDueDate() + ","
+                        + t.getPriorityLabel() + "," + t.isCompleted());
+            }
+            System.out.println("Exported " + sorted.size() + " task(s) to " + EXPORT_FILE);
+        }
+        catch (IOException e)
+        {
+            System.out.println("Error exporting tasks: " + e.getMessage());
+        }
+    }
+
+    // a title like: Read ch 1, 2 would otherwise be split into two columns
+    // by spreadsheet apps. Fields with commas or quotes get wrapped in quotes,
+    // and quotes inside are doubled, which is the standard CSV rule.
+    private static String escapeCsv(String value)
+    {
+        if (value.contains(",") || value.contains("\""))
+        {
+            return "\"" + value.replace("\"", "\"\"") + "\"";
+        }
+        return value;
+    }
+
     private void saveTasks()
     {
         // the data folder doesn't exist on a fresh clone so create it first.
@@ -185,7 +229,7 @@ public class TaskManager
             System.out.println("Error loading tasks: " + e.getMessage());
         }
 
-        // Surface bad lines instead of dropping them silently so a hand-edited
+        // surface bad lines instead of dropping them silently so a hand-edited
         // or corrupted file doesn't make tasks vanish without explanation.
         if (skipped > 0)
         {

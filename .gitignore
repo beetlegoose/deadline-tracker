@@ -1,2 +1,4 @@
 out/
 .vscode/
+data/tasks.txt
+data/tasks.csv

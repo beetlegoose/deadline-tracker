@@ -12,7 +12,7 @@ public class Main
         Scanner scanner = new Scanner(System.in);
 
         System.out.println("=== Deadline Tracker ===");
-        System.out.println("Commands: add | list | complete | upcoming | overdue | quit");
+        System.out.println("Commands: add | list | complete | upcoming | overdue | export | quit");
 
         while (true)
         {
@@ -44,8 +44,11 @@ public class Main
                 case "overdue":
                     manager.showOverdue();
                     break;
+                case "export":
+                    manager.exportToCsv();
+                    break;
                 default:
-                    System.out.println("Unknown command. Try: add | list | complete | upcoming | overdue | quit");
+                    System.out.println("Unknown command. Try: add | list | complete | upcoming | overdue | export | quit");
             }
         }
 
@@ -108,8 +111,8 @@ public class Main
     }
 
     /**
-     * falls back to the default for blank non-numeric or out-of-range input.
-     * priority is optional so bad input shouldn't block adding the task.
+     * falls back to the default for blank, non-numeric, or out-of-range input.
+     * priority is optional, so bad input shouldn't block adding the task.
      */
     private static int parsePriority(String input)
     {
