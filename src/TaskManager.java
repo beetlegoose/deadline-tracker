@@ -96,6 +96,34 @@ public class TaskManager
         }
     }
 
+    public void showOverdue()
+    {
+        LocalDate today = LocalDate.now();
+
+        List<Task> overdue = new ArrayList<>();
+        for (Task t : tasks)
+        {
+            if (!t.isCompleted() && t.getDueDate().isBefore(today))
+            {
+                overdue.add(t);
+            }
+        }
+
+        if (overdue.isEmpty())
+        {
+            System.out.println("No overdue tasks.");
+            return;
+        }
+
+        overdue.sort(BY_DUE_DATE_THEN_PRIORITY);
+
+        System.out.println("\n--- Overdue ---");
+        for (Task t : overdue)
+        {
+            System.out.println(t);
+        }
+    }
+
     private void saveTasks()
     {
         // the data folder doesn't exist on a fresh clone so create it first.

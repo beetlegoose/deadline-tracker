@@ -12,7 +12,7 @@ public class Main
         Scanner scanner = new Scanner(System.in);
 
         System.out.println("=== Deadline Tracker ===");
-        System.out.println("Commands: add | list | complete | upcoming | quit");
+        System.out.println("Commands: add | list | complete | upcoming | overdue | quit");
 
         while (true)
         {
@@ -41,8 +41,11 @@ public class Main
                 case "upcoming":
                     manager.showUpcoming();
                     break;
+                case "overdue":
+                    manager.showOverdue();
+                    break;
                 default:
-                    System.out.println("Unknown command. Try: add | list | complete | upcoming | quit");
+                    System.out.println("Unknown command. Try: add | list | complete | upcoming | overdue | quit");
             }
         }
 
