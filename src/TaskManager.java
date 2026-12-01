@@ -5,136 +5,163 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-public class TaskManager 
+public class TaskManager
 {
-    private List<Task> tasks;
-    private final String dataFile = "data/tasks.txt";
+    private static final String DATA_DIR = "data";
+    private static final String DATA_FILE = DATA_DIR + "/tasks.txt";
+    private static final int UPCOMING_DAYS = 7;
 
-    public TaskManager() 
+    // shared by list and upcoming so both always order tasks the same way
+    private static final Comparator<Task> BY_DUE_DATE_THEN_PRIORITY =
+            Comparator.comparing(Task::getDueDate).thenComparing(Task::getPriority);
+
+    private final List<Task> tasks = new ArrayList<>();
+
+    public TaskManager()
     {
-        tasks = new ArrayList<>();
         loadTasks();
     }
 
-    public void addTask(String title, LocalDate dueDate, int priority) 
+    public boolean hasTasks()
+    {
+        return !tasks.isEmpty();
+    }
+
+    public void addTask(String title, LocalDate dueDate, int priority)
     {
         tasks.add(new Task(title, dueDate, priority));
         saveTasks();
     }
 
-    public void listTasks() 
+    public void listTasks()
     {
-        if (tasks.isEmpty()) 
+        if (tasks.isEmpty())
         {
             System.out.println("No tasks found.");
             return;
         }
 
-        // Sort by due date then sorte by priority
-        tasks.sort(Comparator.comparing(Task::getDueDate)
-                             .thenComparing(Task::getPriority));
+        // sorted in place (not a copy) so the numbers printed here match the
+        // indexes markComplete() uses.
+        tasks.sort(BY_DUE_DATE_THEN_PRIORITY);
 
         System.out.println("\n--- All Tasks ---");
-        for (int i = 0; i < tasks.size(); i++) 
+        for (int i = 0; i < tasks.size(); i++)
         {
             System.out.printf("%d. %s%n", i + 1, tasks.get(i));
         }
     }
 
-    public void markComplete(int index) 
+    public void markComplete(int number)
     {
-        if (index < 1 || index > tasks.size()) 
+        if (number < 1 || number > tasks.size())
         {
             System.out.println("Invalid task number.");
             return;
         }
-        Task task = tasks.get(index - 1);
+
+        Task task = tasks.get(number - 1);
         task.setCompleted(true);
         saveTasks();
         System.out.println("Marked \"" + task.getTitle() + "\" as complete.");
     }
 
-    public void showUpcoming() 
+    public void showUpcoming()
     {
         LocalDate today = LocalDate.now();
-        LocalDate weekLater = today.plusDays(7);
+        LocalDate cutoff = today.plusDays(UPCOMING_DAYS);
 
         List<Task> upcoming = new ArrayList<>();
-        for (Task t : tasks) 
+        for (Task t : tasks)
         {
-            if (!t.isCompleted() && !t.getDueDate().isBefore(today) && !t.getDueDate().isAfter(weekLater)) 
+            boolean dueInWindow = !t.getDueDate().isBefore(today) && !t.getDueDate().isAfter(cutoff);
+            if (!t.isCompleted() && dueInWindow)
             {
                 upcoming.add(t);
             }
         }
 
-        if (upcoming.isEmpty()) 
+        if (upcoming.isEmpty())
         {
-            System.out.println("No upcoming tasks in the next 7 days.");
+            System.out.println("No upcoming tasks in the next " + UPCOMING_DAYS + " days.");
             return;
         }
 
-        upcoming.sort(Comparator.comparing(Task::getDueDate)
-                                .thenComparing(Task::getPriority));
+        upcoming.sort(BY_DUE_DATE_THEN_PRIORITY);
 
-        System.out.println("\n--- Upcoming (next 7 days) ---");
-        for (Task t : upcoming) 
+        System.out.println("\n--- Upcoming (next " + UPCOMING_DAYS + " days) ---");
+        for (Task t : upcoming)
         {
             System.out.println(t);
         }
     }
 
-    private void saveTasks() 
+    private void saveTasks()
     {
-        try 
-        {
-            //  checkk for the data folder exists
-            new File("data").mkdirs();
+        // the data folder doesn't exist on a fresh clone so create it first.
+        new File(DATA_DIR).mkdirs();
 
-            try (PrintWriter writer = new PrintWriter(new FileWriter(dataFile))) 
+        try (PrintWriter writer = new PrintWriter(new FileWriter(DATA_FILE)))
+        {
+            for (Task t : tasks)
             {
-                for (Task t : tasks) 
-                {
-                    writer.println(t.toFileString());
-                }
+                writer.println(t.toFileString());
             }
-        } catch (IOException e) 
+        }
+        catch (IOException e)
         {
             System.out.println("Error saving tasks: " + e.getMessage());
         }
     }
 
-    private void loadTasks() 
+    private void loadTasks()
     {
-        File file = new File(dataFile);
-        if (!file.exists()) 
+        File file = new File(DATA_FILE);
+        if (!file.exists())
         {
             return;
         }
 
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) 
+        int skipped = 0;
+        try (BufferedReader reader = new BufferedReader(new FileReader(file)))
         {
             String line;
-            while ((line = reader.readLine()) != null) 
+            while ((line = reader.readLine()) != null)
             {
-                String[] parts = line.split("\\|");
-                if (parts.length == 4) 
+                if (line.isBlank())
                 {
-                    try 
-                    {
-                        String title = parts[0];
-                        LocalDate due = LocalDate.parse(parts[1]);
-                        boolean completed = Boolean.parseBoolean(parts[2]);
-                        int priority = Integer.parseInt(parts[3]);
-                        tasks.add(new Task(title, due, completed, priority));
-                    } catch (DateTimeParseException | NumberFormatException e) 
-                    {
-                    }
+                    continue;
+                }
+
+                // "|" is a regex special character, so it must be escaped.
+                String[] parts = line.split("\\|");
+                if (parts.length != 4)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                try
+                {
+                    tasks.add(new Task(parts[0], LocalDate.parse(parts[1]),
+                            Boolean.parseBoolean(parts[2]), Integer.parseInt(parts[3])));
+                }
+                catch (DateTimeParseException | NumberFormatException e)
+                {
+                    skipped++;
                 }
             }
-        } catch (IOException e) 
+        }
+        catch (IOException e)
         {
             System.out.println("Error loading tasks: " + e.getMessage());
+        }
+
+        // Surface bad lines instead of dropping them silently so a hand-edited
+        // or corrupted file doesn't make tasks vanish without explanation.
+        if (skipped > 0)
+        {
+            System.out.println("Warning: skipped " + skipped + " unreadable line(s) in " + DATA_FILE);
         }
     }
 }
