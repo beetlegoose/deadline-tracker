@@ -26,7 +26,7 @@ public class Main
                 break;
             }
 
-            // Lowercased so "ADD" and "Add" work the same as "add".
+            // lowercased so "ADD" and "Add" work the same as "add".
             switch (input.toLowerCase())
             {
                 case "add":
@@ -50,8 +50,8 @@ public class Main
     }
 
     /**
-     * Prints a prompt and reads one trimmed line.
-     * Returns null if there is no more input so callers can stop
+     * prints a prompt and reads one trimmed line.
+     * returns null if there is no more input, so callers can stop
      * instead of crashing with NoSuchElementException.
      */
     private static String prompt(Scanner scanner, String message)
@@ -70,6 +70,13 @@ public class Main
         if (title == null || title.isEmpty())
         {
             System.out.println("Title cannot be empty.");
+            return;
+        }
+
+        // "|" separates fields in the save file, so it can't appear in a title.
+        if (title.contains("|"))
+        {
+            System.out.println("Title cannot contain the '|' character.");
             return;
         }
 
@@ -98,8 +105,8 @@ public class Main
     }
 
     /**
-     * Falls back to the default for blank, non-numeric, or out-of-range input.
-     * Priority is optional so bad input shouldn't block adding the task.
+     * falls back to the default for blank non-numeric or out-of-range input.
+     * priority is optional so bad input shouldn't block adding the task.
      */
     private static int parsePriority(String input)
     {
@@ -121,6 +128,11 @@ public class Main
 
     private static void handleComplete(TaskManager manager, Scanner scanner)
     {
+        if (!manager.hasTasks())
+        {
+            System.out.println("No tasks found.");
+            return;
+        }
         manager.listTasks();
 
         String numStr = prompt(scanner, "Enter task number to mark complete: ");
