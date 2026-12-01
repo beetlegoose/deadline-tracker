@@ -2,9 +2,11 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Scanner;
 
-public class Main 
+public class Main
 {
-    public static void main(String[] args) 
+    private static final int DEFAULT_PRIORITY = 2;
+
+    public static void main(String[] args)
     {
         TaskManager manager = new TaskManager();
         Scanner scanner = new Scanner(System.in);
@@ -12,18 +14,20 @@ public class Main
         System.out.println("=== Deadline Tracker ===");
         System.out.println("Commands: add | list | complete | upcoming | quit");
 
-        while (true) 
+        while (true)
         {
-            System.out.print("\n> ");
-            String input = scanner.nextLine().trim().toLowerCase();
+            String input = prompt(scanner, "\n> ");
 
-            if (input.equals("quit") || input.equals("exit")) 
+            // prompt() returns null when input ends (Ctrl+D or piped input
+            // running out); nextLine() would throw there, so exit cleanly.
+            if (input == null || input.toLowerCase().equals("quit") || input.toLowerCase().equals("exit"))
             {
                 System.out.println("Goodbye!");
                 break;
             }
 
-            switch (input) 
+            // Lowercased so "ADD" and "Add" work the same as "add".
+            switch (input.toLowerCase())
             {
                 case "add":
                     handleAdd(manager, scanner);
@@ -45,58 +49,91 @@ public class Main
         scanner.close();
     }
 
-    private static void handleAdd(TaskManager manager, Scanner scanner) 
+    /**
+     * Prints a prompt and reads one trimmed line.
+     * Returns null if there is no more input so callers can stop
+     * instead of crashing with NoSuchElementException.
+     */
+    private static String prompt(Scanner scanner, String message)
     {
-        System.out.print("Task title: ");
-        String title = scanner.nextLine().trim();
-        if (title.isEmpty()) 
+        System.out.print(message);
+        if (!scanner.hasNextLine())
+        {
+            return null;
+        }
+        return scanner.nextLine().trim();
+    }
+
+    private static void handleAdd(TaskManager manager, Scanner scanner)
+    {
+        String title = prompt(scanner, "Task title: ");
+        if (title == null || title.isEmpty())
         {
             System.out.println("Title cannot be empty.");
             return;
         }
 
-        System.out.print("Due date (YYYY-MM-DD): ");
-        String dateStr = scanner.nextLine().trim();
+        String dateStr = prompt(scanner, "Due date (YYYY-MM-DD): ");
+        if (dateStr == null)
+        {
+            return;
+        }
+
         LocalDate dueDate;
-        try 
+        try
         {
             dueDate = LocalDate.parse(dateStr);
-        } catch (DateTimeParseException e) 
+        }
+        catch (DateTimeParseException e)
         {
             System.out.println("Invalid date format. Use YYYY-MM-DD.");
             return;
         }
 
-        System.out.print("Priority (1=High, 2=Medium, 3=Low) [2]: ");
-        String prioStr = scanner.nextLine().trim();
-        int priority = 2;
-        if (!prioStr.isEmpty()) 
-        {
-            try 
-            {
-                priority = Integer.parseInt(prioStr);
-                if (priority < 1 || priority > 3) {
-                    priority = 2;
-                }
-            } catch (NumberFormatException e) 
-            {
-                priority = 2;
-            }
-        }
+        String prioStr = prompt(scanner, "Priority (1=High, 2=Medium, 3=Low) [2]: ");
+        int priority = parsePriority(prioStr);
 
         manager.addTask(title, dueDate, priority);
         System.out.println("Task added.");
     }
 
-    private static void handleComplete(TaskManager manager, Scanner scanner) 
-  {
-        manager.listTasks();
-        System.out.print("Enter task number to mark complete: ");
-        try 
+    /**
+     * Falls back to the default for blank, non-numeric, or out-of-range input.
+     * Priority is optional so bad input shouldn't block adding the task.
+     */
+    private static int parsePriority(String input)
+    {
+        if (input == null || input.isEmpty())
         {
-            int num = Integer.parseInt(scanner.nextLine().trim());
-            manager.markComplete(num);
-        } catch (NumberFormatException e) 
+            return DEFAULT_PRIORITY;
+        }
+
+        try
+        {
+            int priority = Integer.parseInt(input);
+            return (priority >= 1 && priority <= 3) ? priority : DEFAULT_PRIORITY;
+        }
+        catch (NumberFormatException e)
+        {
+            return DEFAULT_PRIORITY;
+        }
+    }
+
+    private static void handleComplete(TaskManager manager, Scanner scanner)
+    {
+        manager.listTasks();
+
+        String numStr = prompt(scanner, "Enter task number to mark complete: ");
+        if (numStr == null)
+        {
+            return;
+        }
+
+        try
+        {
+            manager.markComplete(Integer.parseInt(numStr));
+        }
+        catch (NumberFormatException e)
         {
             System.out.println("Please enter a valid number.");
         }
