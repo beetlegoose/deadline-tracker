@@ -6,7 +6,7 @@ A simple command-line Java tool for tracking assignment and personal due dates.
 I constantly lose track of assignment due dates, exam dates, and personal deadlines across different classes and platforms. Checking multiple places and trying to prioritize what needs attention first is time-consuming and stressful. This tool keeps everything in one local place and helps me quickly see what is most urgent.
 
 ## How It Works
-The program runs in the terminal. You can add tasks with a due date and priority, list all tasks sorted by urgency, mark tasks as complete, view only the tasks due in the next 7 days, and see which incomplete tasks are already overdue. All data is saved to a local text file so it persists between runs.
+The program runs in the terminal. You can add tasks with a due date and priority, list all tasks sorted by urgency, mark tasks as complete, view only the tasks due in the next 7 days, see which incomplete tasks are already overdue, and export everything to a CSV file for spreadsheets. All data is saved to a local text file so it persists between runs.
 
 Three classes divide the work:
 - `Main` reads commands from the user and validates input.
@@ -50,13 +50,14 @@ Run the program from the project root so it finds the `data/` folder. The folder
 | `complete` | Shows the list and marks the task number you enter as complete |
 | `upcoming` | Shows incomplete tasks due within the next 7 days |
 | `overdue` | Shows incomplete tasks whose due date has passed |
+| `export` | Writes all tasks to `data/tasks.csv` for use in a spreadsheet |
 | `quit` | Exits the program |
 
 ### Example session
 
 ```
 === Deadline Tracker ===
-Commands: add | list | complete | upcoming | overdue | quit
+Commands: add | list | complete | upcoming | overdue | export | quit
 
 > add
 Task title: Finish homework
@@ -102,6 +103,9 @@ Goodbye!
 - [x] Save and load tasks from `data/tasks.txt`
 - [x] `upcoming` view for the next 7 days
 - [x] Input validation and error handling
-- [x] **Schedule feature:** `overdue` view for incomplete tasks past their due date
-- [ ] `delete` command to remove a task
-- [ ] `edit` command to change a task's title, date, or priority
+- [x] Priority levels (planned as Schedule, pulled into the MVP)
+- [x] **Schedule feature:** Export to CSV (`export` command)
+- [x] `overdue` view (not in the original plan; added because `upcoming` hides past-due tasks)
+- [ ] Recurring tasks
+- [ ] Categories / tags
+- [ ] Better terminal formatting
